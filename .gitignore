@@ -16,12 +16,14 @@ build/
 # Generated compiler executables
 LEXER
 PARSER
+SEMANT
 
 # JFlex and CUP auto-generated Java files
 **/src/Lexer.java
 **/src/Parser.java
 **/src/TokenNames.java
 !ex1/src/TokenNames.java
+**/output/SYMBOL_TABLE_*
 
 # Debug and helper artifacts
 **/output/AST_IN_GRAPHVIZ_DOT_FORMAT.txt
