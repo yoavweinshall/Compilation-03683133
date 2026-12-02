@@ -2,51 +2,31 @@ package ast;
 
 public class AstExpCall extends AstExp
 {
-	/****************/
-	/* DATA MEMBERS */
-	/****************/
+	public AstVar var;
 	public String funcName;
-	public AstExpList params;
+	public AstExpList args;
 
-	/******************/
-	/* CONSTRUCTOR(S) */
-	/******************/
-	public AstExpCall(String funcName, AstExpList params)
+	public AstExpCall(AstVar var, String funcName, AstExpList args)
 	{
-		/******************************/
-		/* SET A UNIQUE SERIAL NUMBER */
-		/******************************/
 		serialNumber = AstNodeSerialNumber.getFresh();
-
+		System.out.format("====================== callExp -> ID( %s ) ( args )\n", funcName);
+		this.var = var;
 		this.funcName = funcName;
-		this.params = params;
+		this.args = args;
 	}
 
-	/************************************************/
-	/* The printing message for a call exp AST node */
-	/************************************************/
 	public void printMe()
 	{
-		/********************************/
-		/* AST NODE TYPE = AST CALL EXP */
-		/********************************/
-		System.out.format("CALL(%s)\nWITH:\n",funcName);
+		System.out.format("AST NODE CALL EXP( %s )\n", funcName);
 
-		/***************************************/
-		/* RECURSIVELY PRINT params + body ... */
-		/***************************************/
-		if (params != null) params.printMe();
-		
-		/***************************************/
-		/* PRINT Node to AST GRAPHVIZ DOT file */
-		/***************************************/
+		if (var != null) var.printMe();
+		if (args != null) args.printMe();
+
 		AstGraphviz.getInstance().logNode(
-                serialNumber,
-			String.format("CALL(%s)\nWITH",funcName));
-		
-		/****************************************/
-		/* PRINT Edges to AST GRAPHVIZ DOT file */
-		/****************************************/
-		AstGraphviz.getInstance().logEdge(serialNumber,params.serialNumber);
+			serialNumber,
+			String.format("CALL\n(%s)", funcName));
+
+		if (var != null) AstGraphviz.getInstance().logEdge(serialNumber, var.serialNumber);
+		if (args != null) AstGraphviz.getInstance().logEdge(serialNumber, args.serialNumber);
 	}
 }

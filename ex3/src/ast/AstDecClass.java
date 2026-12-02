@@ -1,83 +1,32 @@
 package ast;
 
-import types.*;
-import symboltable.*;
-
 public class AstDecClass extends AstDec
 {
-	/********/
-	/* NAME */
-	/********/
 	public String name;
+	public String parentName;
+	public AstDecList fields;
 
-	/****************/
-	/* DATA MEMBERS */
-	/****************/
-	public AstTypeNameList dataMembers;
-	
-	/******************/
-	/* CONSTRUCTOR(S) */
-	/******************/
-	public AstDecClass(String name, AstTypeNameList dataMembers)
+	public AstDecClass(String name, String parentName, AstDecList fields)
 	{
-		/******************************/
-		/* SET A UNIQUE SERIAL NUMBER */
-		/******************************/
 		serialNumber = AstNodeSerialNumber.getFresh();
-	
+		System.out.format("====================== classDec -> CLASS ID( %s )\n", name);
 		this.name = name;
-		this.dataMembers = dataMembers;
+		this.parentName = parentName;
+		this.fields = fields;
 	}
 
-	/*********************************************************/
-	/* The printing message for a class declaration AST node */
-	/*********************************************************/
 	public void printMe()
 	{
-		/*************************************/
-		/* RECURSIVELY PRINT HEAD + TAIL ... */
-		/*************************************/
-		System.out.format("CLASS DEC = %s\n",name);
-		if (dataMembers != null) dataMembers.printMe();
-		
-		/***************************************/
-		/* PRINT Node to AST GRAPHVIZ DOT file */
-		/***************************************/
-		AstGraphviz.getInstance().logNode(
-                serialNumber,
-			String.format("CLASS\n%s",name));
-		
-		/****************************************/
-		/* PRINT Edges to AST GRAPHVIZ DOT file */
-		/****************************************/
-		AstGraphviz.getInstance().logEdge(serialNumber, dataMembers.serialNumber);
-	}
-	
-	public Type semantMe()
-	{	
-		/*************************/
-		/* [1] Begin Class Scope */
-		/*************************/
-		SymbolTable.getInstance().beginScope();
+		System.out.format("AST NODE CLASS DEC( %s )\n", name);
 
-		/***************************/
-		/* [2] Semant Data Members */
-		/***************************/
-		TypeClass t = new TypeClass(null,name, dataMembers.semantMe());
+		if (fields != null) fields.printMe();
 
-		/*****************/
-		/* [3] End Scope */
-		/*****************/
-		SymbolTable.getInstance().endScope();
+		String label = (parentName == null)
+			? String.format("CLASS\n(%s)", name)
+			: String.format("CLASS\n(%s extends %s)", name, parentName);
 
-		/************************************************/
-		/* [4] Enter the Class Type to the Symbol Table */
-		/************************************************/
-		SymbolTable.getInstance().enter(name,t);
+		AstGraphviz.getInstance().logNode(serialNumber, label);
 
-		/*********************************************************/
-		/* [5] Return value is irrelevant for class declarations */
-		/*********************************************************/
-		return null;		
+		if (fields != null) AstGraphviz.getInstance().logEdge(serialNumber, fields.serialNumber);
 	}
 }
