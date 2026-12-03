@@ -1,0 +1,13 @@
+rm -rf /tmp/ex3_stage /tmp/ex3_check
+mkdir -p /tmp/ex3_stage/ex3/output /tmp/ex3_check
+
+cp ids.txt /tmp/ex3_stage/
+cp -r cup jflex external_jars manifest Makefile src /tmp/ex3_stage/ex3/
+rm -f /tmp/ex3_stage/ex3/src/Lexer.java /tmp/ex3_stage/ex3/src/Parser.java /tmp/ex3_stage/ex3/src/TokenNames.java
+
+(cd /tmp/ex3_stage && zip -r /tmp/ex3_check/212255087.zip ids.txt ex3)
+
+cp self-check-ex3.zip /tmp/ex3_check/
+cd /tmp/ex3_check
+unzip self-check-ex3.zip
+python self-check.py
