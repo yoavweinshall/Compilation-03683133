@@ -1,5 +1,7 @@
 package ast;
 
+import types.*;
+
 public class AstExpNil extends AstExp
 {
 	public AstExpNil()
@@ -13,5 +15,12 @@ public class AstExpNil extends AstExp
 		System.out.print("AST NODE NIL\n");
 
 		AstGraphviz.getInstance().logNode(serialNumber, "NIL");
+	}
+
+	@Override
+	public Type semantMe()
+	{
+		this.semantType = TypeNil.getInstance();
+		return this.semantType;
 	}
 }

@@ -1,5 +1,7 @@
 package ast;
 
+import types.*;
+
 public class AstExpString extends AstExp
 {
 	public String value;
@@ -15,10 +17,16 @@ public class AstExpString extends AstExp
 	{
 		System.out.format("AST NODE STRING( %s )\n", value);
 
-		/* Strip double quotes to keep Graphviz DOT label syntax valid */
 		String clean = value.replace("\"", "");
 		AstGraphviz.getInstance().logNode(
 			serialNumber,
 			String.format("STRING(%s)", clean));
+	}
+
+	@Override
+	public Type semantMe()
+	{
+		this.semantType = TypeString.getInstance();
+		return this.semantType;
 	}
 }

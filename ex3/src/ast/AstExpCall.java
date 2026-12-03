@@ -1,5 +1,8 @@
 package ast;
 
+import types.*;
+import symboltable.*;
+
 public class AstExpCall extends AstExp
 {
 	public AstVar var;
@@ -28,5 +31,60 @@ public class AstExpCall extends AstExp
 
 		if (var != null) AstGraphviz.getInstance().logEdge(serialNumber, var.serialNumber);
 		if (args != null) AstGraphviz.getInstance().logEdge(serialNumber, args.serialNumber);
+	}
+
+	@Override
+	public Type semantMe()
+	{
+		TypeFunction funcType = null;
+
+		if (var == null)
+		{
+			/* Direct function or in-class method call */
+			SymbolTableEntry entry = SymbolTable.getInstance().findEntry(funcName);
+			if (entry == null || !(entry.type instanceof TypeFunction))
+			{
+				semanticError();
+			}
+			funcType = (TypeFunction) entry.type;
+		}
+		else
+		{
+			/* Method call on an object: v.f(...) */
+			Type baseType = var.semantMe();
+			if (baseType == null || !baseType.isClass())
+			{
+				semanticError();
+			}
+			Type member = ((TypeClass) baseType).findMember(funcName);
+			if (member == null || !(member instanceof TypeFunction))
+			{
+				semanticError();
+			}
+			funcType = (TypeFunction) member;
+		}
+
+		/* Validate argument count and types */
+		AstExpList argIt = args;
+		TypeList paramIt = funcType.params;
+
+		while (argIt != null && paramIt != null)
+		{
+			Type argType = argIt.head.semantMe();
+			if (!Type.isAssignable(paramIt.head, argType))
+			{
+				semanticError();
+			}
+			argIt = argIt.tail;
+			paramIt = paramIt.tail;
+		}
+
+		if (argIt != null || paramIt != null)
+		{
+			semanticError();
+		}
+
+		this.semantType = funcType.returnType;
+		return funcType.returnType;
 	}
 }

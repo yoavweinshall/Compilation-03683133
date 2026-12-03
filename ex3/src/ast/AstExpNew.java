@@ -1,5 +1,7 @@
 package ast;
 
+import types.*;
+
 public class AstExpNew extends AstExp
 {
 	public AstType type;
@@ -33,5 +35,45 @@ public class AstExpNew extends AstExp
 
 		if (type != null) AstGraphviz.getInstance().logEdge(serialNumber, type.serialNumber);
 		if (sizeExp != null) AstGraphviz.getInstance().logEdge(serialNumber, sizeExp.serialNumber);
+	}
+
+	@Override
+	public Type semantMe()
+	{
+		Type t = type.semantMe();
+
+		if (sizeExp == null)
+		{
+			/* new T: T must be a previously defined class */
+			if (t == null || !t.isClass())
+			{
+				semanticError();
+			}
+			this.semantType = t;
+			return t;
+		}
+		else
+		{
+			/* new T[e]: T must be non-void, e must be int (> 0 if constant) */
+			if (t == null || t == TypeVoid.getInstance())
+			{
+				semanticError();
+			}
+
+			Type sizeType = sizeExp.semantMe();
+			if (sizeType != TypeInt.getInstance())
+			{
+				semanticError();
+			}
+
+			if (sizeExp instanceof AstExpInt && ((AstExpInt) sizeExp).value <= 0)
+			{
+				semanticError();
+			}
+
+			TypeArray arr = new TypeArray(t);
+			this.semantType = arr;
+			return arr;
+		}
 	}
 }

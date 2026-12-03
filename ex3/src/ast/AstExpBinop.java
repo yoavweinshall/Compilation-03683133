@@ -1,5 +1,7 @@
 package ast;
 
+import types.*;
+
 public class AstExpBinop extends AstExp
 {
 	public int op;
@@ -39,5 +41,54 @@ public class AstExpBinop extends AstExp
 
 		if (left != null) AstGraphviz.getInstance().logEdge(serialNumber, left.serialNumber);
 		if (right != null) AstGraphviz.getInstance().logEdge(serialNumber, right.serialNumber);
+	}
+
+	@Override
+	public Type semantMe()
+	{
+		Type t1 = left.semantMe();
+		Type t2 = right.semantMe();
+
+		/* Equality testing (=) */
+		if (op == 6)
+		{
+			if (!Type.areComparable(t1, t2))
+			{
+				semanticError();
+			}
+			this.semantType = TypeInt.getInstance();
+			return this.semantType;
+		}
+
+		/* Addition (+): int + int -> int, string + string -> string */
+		if (op == 0)
+		{
+			if (t1 == TypeInt.getInstance() && t2 == TypeInt.getInstance())
+			{
+				this.semantType = TypeInt.getInstance();
+				return this.semantType;
+			}
+			if (t1 == TypeString.getInstance() && t2 == TypeString.getInstance())
+			{
+				this.semantType = TypeString.getInstance();
+				return this.semantType;
+			}
+			semanticError();
+		}
+
+		/* All other binary ops (-, *, /, <, >, and, or): int only */
+		if (t1 != TypeInt.getInstance() || t2 != TypeInt.getInstance())
+		{
+			semanticError();
+		}
+
+		/* Division by constant zero */
+		if (op == 3 && right instanceof AstExpInt && ((AstExpInt) right).value == 0)
+		{
+			semanticError();
+		}
+
+		this.semantType = TypeInt.getInstance();
+		return this.semantType;
 	}
 }
