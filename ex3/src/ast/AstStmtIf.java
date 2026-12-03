@@ -1,5 +1,8 @@
 package ast;
 
+import types.*;
+import symboltable.*;
+
 public class AstStmtIf extends AstStmt
 {
 	public AstExp cond;
@@ -37,5 +40,29 @@ public class AstStmtIf extends AstStmt
 		if (cond != null) AstGraphviz.getInstance().logEdge(serialNumber, cond.serialNumber);
 		if (body != null) AstGraphviz.getInstance().logEdge(serialNumber, body.serialNumber);
 		if (elseBody != null) AstGraphviz.getInstance().logEdge(serialNumber, elseBody.serialNumber);
+	}
+
+	@Override
+	public Type semantMe()
+	{
+		if (cond.semantMe() != TypeInt.getInstance())
+		{
+			semanticError();
+		}
+
+		SymbolTable st = SymbolTable.getInstance();
+
+		st.beginScope();
+		if (body != null) body.semantMe();
+		st.endScope();
+
+		if (elseBody != null)
+		{
+			st.beginScope();
+			elseBody.semantMe();
+			st.endScope();
+		}
+
+		return null;
 	}
 }

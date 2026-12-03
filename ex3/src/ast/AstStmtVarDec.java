@@ -1,5 +1,7 @@
 package ast;
 
+import types.*;
+
 public class AstStmtVarDec extends AstStmt
 {
 	public AstDecVar varDec;
@@ -20,5 +22,15 @@ public class AstStmtVarDec extends AstStmt
 		AstGraphviz.getInstance().logNode(serialNumber, "VAR DEC\nSTMT");
 
 		if (varDec != null) AstGraphviz.getInstance().logEdge(serialNumber, varDec.serialNumber);
+	}
+
+	@Override
+	public Type semantMe()
+	{
+		if (varDec != null)
+		{
+			return varDec.semantMe();
+		}
+		return null;
 	}
 }

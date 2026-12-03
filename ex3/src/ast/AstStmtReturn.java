@@ -1,5 +1,8 @@
 package ast;
 
+import types.*;
+import symboltable.*;
+
 public class AstStmtReturn extends AstStmt
 {
 	public AstExp exp;
@@ -27,5 +30,37 @@ public class AstStmtReturn extends AstStmt
 		AstGraphviz.getInstance().logNode(serialNumber, "RETURN");
 
 		if (exp != null) AstGraphviz.getInstance().logEdge(serialNumber, exp.serialNumber);
+	}
+
+	@Override
+	public Type semantMe()
+	{
+		Type expectedRet = SymbolTable.getInstance().currentFunctionReturnType;
+		if (expectedRet == null)
+		{
+			semanticError();
+		}
+
+		if (expectedRet == TypeVoid.getInstance())
+		{
+			if (exp != null)
+			{
+				semanticError();
+			}
+		}
+		else
+		{
+			if (exp == null)
+			{
+				semanticError();
+			}
+			Type actualRet = exp.semantMe();
+			if (!Type.isAssignable(expectedRet, actualRet))
+			{
+				semanticError();
+			}
+		}
+
+		return null;
 	}
 }

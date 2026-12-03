@@ -1,5 +1,7 @@
 package ast;
 
+import types.*;
+
 public class AstStmtCall extends AstStmt
 {
 	public AstExpCall call;
@@ -20,5 +22,15 @@ public class AstStmtCall extends AstStmt
 		AstGraphviz.getInstance().logNode(serialNumber, "CALL\nSTMT");
 
 		if (call != null) AstGraphviz.getInstance().logEdge(serialNumber, call.serialNumber);
+	}
+
+	@Override
+	public Type semantMe()
+	{
+		if (call != null)
+		{
+			call.semantMe();
+		}
+		return null;
 	}
 }
