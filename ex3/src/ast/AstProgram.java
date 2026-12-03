@@ -1,5 +1,8 @@
 package ast;
 
+import types.*;
+import symboltable.*;
+
 public class AstProgram extends AstNode
 {
 	public AstDecList decList;
@@ -20,5 +23,18 @@ public class AstProgram extends AstNode
 		AstGraphviz.getInstance().logNode(serialNumber, "PROGRAM");
 
 		if (decList != null) AstGraphviz.getInstance().logEdge(serialNumber, decList.serialNumber);
+	}
+
+	@Override
+	public Type semantMe()
+	{
+		/* Ensure global symbol table is initialized */
+		SymbolTable.getInstance();
+
+		if (decList != null)
+		{
+			decList.semantMe();
+		}
+		return null;
 	}
 }

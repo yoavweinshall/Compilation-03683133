@@ -10,6 +10,9 @@ public abstract class AstNode
 	/* Line number in source code for semantic error reporting */
 	public int lineNumber;
 
+	/* Resolved semantic type annotation */
+	public Type semantType;
+
 	public void printMe()
 	{
 		System.out.print("AST NODE UNKNOWN\n");
@@ -18,5 +21,10 @@ public abstract class AstNode
 	public Type semantMe()
 	{
 		return null;
+	}
+
+	protected void semanticError()
+	{
+		throw new RuntimeException(String.valueOf(lineNumber));
 	}
 }

@@ -1,5 +1,8 @@
 package ast;
 
+import types.*;
+import symboltable.*;
+
 public class AstDecArray extends AstDec
 {
 	public String name;
@@ -24,5 +27,27 @@ public class AstDecArray extends AstDec
 			String.format("ARRAY\n(%s)", name));
 
 		if (elemType != null) AstGraphviz.getInstance().logEdge(serialNumber, elemType.serialNumber);
+	}
+
+	@Override
+	public Type semantMe()
+	{
+		SymbolTable st = SymbolTable.getInstance();
+
+		if (!st.isGlobalScope() || st.findInCurrentScope(name) != null)
+		{
+			semanticError();
+		}
+
+		Type t = elemType.semantMe();
+		if (t == null || t == TypeVoid.getInstance())
+		{
+			semanticError();
+		}
+
+		TypeArray arrType = new TypeArray(name, t);
+		st.enter(name, arrType, VarKind.NONE, 0);
+		this.semantType = arrType;
+		return arrType;
 	}
 }

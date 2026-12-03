@@ -1,10 +1,17 @@
 package ast;
 
+import types.*;
+import symboltable.*;
+
 public class AstParamList extends AstNode
 {
 	public AstType type;
 	public String name;
 	public AstParamList tail;
+
+	/* AST annotation metadata (Tutorial 6) */
+	public VarKind varKind = VarKind.PARAM;
+	public int varIndex = 0;
 
 	public AstParamList(AstType type, String name, AstParamList tail)
 	{
