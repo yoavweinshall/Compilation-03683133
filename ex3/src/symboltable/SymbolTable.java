@@ -1,217 +1,167 @@
-/***********/
-/* PACKAGE */
-/***********/
 package symboltable;
 
-/*******************/
-/* GENERAL IMPORTS */
-/*******************/
+import java.io.File;
 import java.io.PrintWriter;
-
-/*******************/
-/* PROJECT IMPORTS */
-/*******************/
 import types.*;
 
-/****************/
-/* SYMBOL TABLE */
-/****************/
 public class SymbolTable
 {
-	private int hashArraySize = 13;
-	
-	/**********************************************/
-	/* The actual symbol table data structure ... */
-	/**********************************************/
+	private int hashArraySize = 101;
 	private SymbolTableEntry[] table = new SymbolTableEntry[hashArraySize];
 	private SymbolTableEntry top;
 	private int topIndex = 0;
-	
-	/**************************************************************/
-	/* A very primitive hash function for exposition purposes ... */
-	/**************************************************************/
+
+	/* Semantic context state */
+	public Type currentFunctionReturnType = null;
+	public TypeClass currentClass = null;
+	public int scopeDepth = 0;
+	public int localVarCounter = 0;
+	public int paramCounter = 0;
+
 	private int hash(String s)
 	{
-		if (s.charAt(0) == 'l') {return 1;}
-		if (s.charAt(0) == 'm') {return 1;}
-		if (s.charAt(0) == 'r') {return 3;}
-		if (s.charAt(0) == 'i') {return 6;}
-		if (s.charAt(0) == 'd') {return 6;}
-		if (s.charAt(0) == 'k') {return 6;}
-		if (s.charAt(0) == 'f') {return 6;}
-		if (s.charAt(0) == 'S') {return 6;}
-		return 12;
+		return (s.hashCode() & 0x7fffffff) % hashArraySize;
 	}
 
-	/****************************************************************************/
-	/* Enter a variable, function, class type or array type to the symbol table */
-	/****************************************************************************/
 	public void enter(String name, Type t)
 	{
-		/*************************************************/
-		/* [1] Compute the hash value for this new entry */
-		/*************************************************/
+		enter(name, t, VarKind.NONE, 0);
+	}
+
+	public void enter(String name, Type t, VarKind kind, int varIndex)
+	{
 		int hashValue = hash(name);
-
-		/******************************************************************************/
-		/* [2] Extract what will eventually be the next entry in the hashed position  */
-		/*     NOTE: this entry can very well be null, but the behaviour is identical */
-		/******************************************************************************/
 		SymbolTableEntry next = table[hashValue];
-	
-		/**************************************************************************/
-		/* [3] Prepare a new symbol table entry with name, type, next and prevtop */
-		/**************************************************************************/
-		SymbolTableEntry e = new SymbolTableEntry(name,t,hashValue,next,top, topIndex++);
-
-		/**********************************************/
-		/* [4] Update the top of the symbol table ... */
-		/**********************************************/
+		SymbolTableEntry e = new SymbolTableEntry(name, t, hashValue, next, top, topIndex++, kind, varIndex);
 		top = e;
-		
-		/****************************************/
-		/* [5] Enter the new entry to the table */
-		/****************************************/
 		table[hashValue] = e;
-		
-		/**************************/
-		/* [6] Print Symbol Table */
-		/**************************/
 		printMe();
 	}
 
-	/***********************************************/
-	/* Find the inner-most scope element with name */
-	/***********************************************/
+	/* Find innermost entry with `name` (returns full entry including VarKind & varIndex) */
+	public SymbolTableEntry findEntry(String name)
+	{
+		for (SymbolTableEntry e = table[hash(name)]; e != null; e = e.next)
+		{
+			if (name.equals(e.name))
+			{
+				return e;
+			}
+		}
+		return null;
+	}
+
+	/* Find innermost type with `name` */
 	public Type find(String name)
 	{
-		SymbolTableEntry e;
-				
-		for (e = table[hash(name)]; e != null; e = e.next)
+		SymbolTableEntry e = findEntry(name);
+		return (e != null) ? e.type : null;
+	}
+
+	/* Find `name` ONLY in the current (innermost) scope */
+	public Type findInCurrentScope(String name)
+	{
+		for (SymbolTableEntry e = top; e != null; e = e.prevtop)
 		{
+			if ("SCOPE-BOUNDARY".equals(e.name))
+			{
+				break;
+			}
 			if (name.equals(e.name))
 			{
 				return e.type;
 			}
 		}
-		
 		return null;
 	}
 
-	/***************************************************************************/
-	/* begine scope = Enter the <SCOPE-BOUNDARY> element to the data structure */
-	/***************************************************************************/
+	public boolean isGlobalScope()
+	{
+		return scopeDepth == 0;
+	}
+
+	public void resetFunctionCounters()
+	{
+		localVarCounter = 0;
+		paramCounter = 0;
+	}
+
+	public int nextLocalIndex()
+	{
+		return ++localVarCounter;
+	}
+
+	public int nextParamIndex()
+	{
+		return ++paramCounter;
+	}
+
 	public void beginScope()
 	{
-		/************************************************************************/
-		/* Though <SCOPE-BOUNDARY> entries are present inside the symbol table, */
-		/* they are not really types. In order to be able to debug print them,  */
-		/* a special TYPE_FOR_SCOPE_BOUNDARIES was developed for them. This     */
-		/* class only contain their type name which is the bottom sign: _|_     */
-		/************************************************************************/
-		enter(
-			"SCOPE-BOUNDARY",
-			new TypeForScopeBoundaries("NONE"));
-
-		/*********************************************/
-		/* Print the symbol table after every change */
-		/*********************************************/
-		printMe();
+		scopeDepth++;
+		enter("SCOPE-BOUNDARY", new TypeForScopeBoundaries("NONE"), VarKind.NONE, 0);
 	}
 
-	/********************************************************************************/
-	/* end scope = Keep popping elements out of the data structure,                 */
-	/* from most recent element entered, until a <NEW-SCOPE> element is encountered */
-	/********************************************************************************/
 	public void endScope()
 	{
-		/**************************************************************************/
-		/* Pop elements from the symbol table stack until a SCOPE-BOUNDARY is hit */		
-		/**************************************************************************/
-		while (top.name != "SCOPE-BOUNDARY")
+		while (top != null && !"SCOPE-BOUNDARY".equals(top.name))
 		{
 			table[top.index] = top.next;
-			topIndex = topIndex -1;
+			topIndex--;
 			top = top.prevtop;
 		}
-		/**************************************/
-		/* Pop the SCOPE-BOUNDARY sign itself */		
-		/**************************************/
-		table[top.index] = top.next;
-		topIndex = topIndex -1;
-		top = top.prevtop;
-
-		/*********************************************/
-		/* Print the symbol table after every change */		
-		/*********************************************/
+		if (top != null)
+		{
+			table[top.index] = top.next;
+			topIndex--;
+			top = top.prevtop;
+		}
+		scopeDepth--;
 		printMe();
 	}
-	
-	public static int n=0;
-	
+
+	public static int n = 0;
+
 	public void printMe()
 	{
-		int i=0;
-		int j=0;
-		String dirname="./output/";
-		String filename=String.format("SYMBOL_TABLE_%d_IN_GRAPHVIZ_DOT_FORMAT.txt",n++);
+		String dirname = "./output/";
+		String filename = String.format("SYMBOL_TABLE_%d_IN_GRAPHVIZ_DOT_FORMAT.txt", n++);
 
 		try
 		{
-			/*******************************************/
-			/* [1] Open Graphviz text file for writing */
-			/*******************************************/
-			PrintWriter fileWriter = new PrintWriter(dirname+filename);
+			new File(dirname).mkdirs();
+			PrintWriter fileWriter = new PrintWriter(dirname + filename);
 
-			/*********************************/
-			/* [2] Write Graphviz dot prolog */
-			/*********************************/
 			fileWriter.print("digraph structs {\n");
 			fileWriter.print("rankdir = LR\n");
 			fileWriter.print("node [shape=record];\n");
 
-			/*******************************/
-			/* [3] Write Hash Table Itself */
-			/*******************************/
 			fileWriter.print("hashTable [label=\"");
-			for (i=0;i<hashArraySize-1;i++) { fileWriter.format("<f%d>\n%d\n|",i,i); }
-			fileWriter.format("<f%d>\n%d\n\"];\n",hashArraySize-1,hashArraySize-1);
-		
-			/****************************************************************************/
-			/* [4] Loop over hash table array and print all linked lists per array cell */
-			/****************************************************************************/
-			for (i=0;i<hashArraySize;i++)
+			for (int i = 0; i < hashArraySize - 1; i++)
+			{
+				fileWriter.format("<f%d>\n%d\n|", i, i);
+			}
+			fileWriter.format("<f%d>\n%d\n\"];\n", hashArraySize - 1, hashArraySize - 1);
+
+			for (int i = 0; i < hashArraySize; i++)
 			{
 				if (table[i] != null)
 				{
-					/*****************************************************/
-					/* [4a] Print hash table array[i] -> entry(i,0) edge */
-					/*****************************************************/
-					fileWriter.format("hashTable:f%d -> node_%d_0:f0;\n",i,i);
+					fileWriter.format("hashTable:f%d -> node_%d_0:f0;\n", i, i);
 				}
-				j=0;
-				for (SymbolTableEntry it = table[i]; it!=null; it=it.next)
+				int j = 0;
+				for (SymbolTableEntry it = table[i]; it != null; it = it.next)
 				{
-					/*******************************/
-					/* [4b] Print entry(i,it) node */
-					/*******************************/
-					fileWriter.format("node_%d_%d ",i,j);
+					fileWriter.format("node_%d_%d ", i, j);
 					fileWriter.format("[label=\"<f0>%s|<f1>%s|<f2>prevtop=%d|<f3>next\"];\n",
 						it.name,
-						it.type.name,
+						(it.type != null && it.type.name != null) ? it.type.name : "null",
 						it.prevtopIndex);
 
 					if (it.next != null)
 					{
-						/***************************************************/
-						/* [4c] Print entry(i,it) -> entry(i,it.next) edge */
-						/***************************************************/
-						fileWriter.format(
-							"node_%d_%d -> node_%d_%d [style=invis,weight=10];\n",
-							i,j,i,j+1);
-						fileWriter.format(
-							"node_%d_%d:f3 -> node_%d_%d:f0;\n",
-							i,j,i,j+1);
+						fileWriter.format("node_%d_%d -> node_%d_%d [style=invis,weight=10];\n", i, j, i, j + 1);
+						fileWriter.format("node_%d_%d:f3 -> node_%d_%d:f0;\n", i, j, i, j + 1);
 					}
 					j++;
 				}
@@ -219,56 +169,41 @@ public class SymbolTable
 			fileWriter.print("}\n");
 			fileWriter.close();
 		}
-		catch (Exception e)
+		catch (Throwable ignored)
 		{
-			e.printStackTrace();
-		}		
+			/* Do not fail semantic analysis if debug graphviz logging fails */
+		}
 	}
-	
-	/**************************************/
-	/* USUAL SINGLETON IMPLEMENTATION ... */
-	/**************************************/
+
 	private static SymbolTable instance = null;
 
-	/*****************************/
-	/* PREVENT INSTANTIATION ... */
-	/*****************************/
 	protected SymbolTable() {}
 
-	/******************************/
-	/* GET SINGLETON INSTANCE ... */
-	/******************************/
 	public static SymbolTable getInstance()
 	{
 		if (instance == null)
 		{
-			/*******************************/
-			/* [0] The instance itself ... */
-			/*******************************/
 			instance = new SymbolTable();
 
-			/*****************************************/
-			/* [1] Enter primitive types int, string */
-			/*****************************************/
-			instance.enter("int",   TypeInt.getInstance());
+			/* Primitive types */
+			instance.enter("int", TypeInt.getInstance());
 			instance.enter("string", TypeString.getInstance());
+			instance.enter("void", TypeVoid.getInstance());
 
-			/*************************************/
-			/* [2] How should we handle void ??? */
-			/*************************************/
-
-			/***************************************/
-			/* [3] Enter library function PrintInt */
-			/***************************************/
+			/* Library functions */
 			instance.enter(
 				"PrintInt",
 				new TypeFunction(
 					TypeVoid.getInstance(),
 					"PrintInt",
-					new TypeList(
-						TypeInt.getInstance(),
-						null)));
-			
+					new TypeList(TypeInt.getInstance(), null)));
+
+			instance.enter(
+				"PrintString",
+				new TypeFunction(
+					TypeVoid.getInstance(),
+					"PrintString",
+					new TypeList(TypeString.getInstance(), null)));
 		}
 		return instance;
 	}
