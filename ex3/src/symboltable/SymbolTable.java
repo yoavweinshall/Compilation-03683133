@@ -35,7 +35,7 @@ public class SymbolTable
 		SymbolTableEntry e = new SymbolTableEntry(name, t, hashValue, next, top, topIndex++, kind, varIndex);
 		top = e;
 		table[hashValue] = e;
-		printMe();
+		//printMe();
 	}
 
 	/* Find innermost entry with `name` (returns full entry including VarKind & varIndex) */
@@ -117,7 +117,7 @@ public class SymbolTable
 			top = top.prevtop;
 		}
 		scopeDepth--;
-		printMe();
+		//printMe();
 	}
 
 	public static int n = 0;
