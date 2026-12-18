@@ -4,16 +4,22 @@ set -euo pipefail
 
 OUTPUT="tools/codebase_ex4.txt"
 
+mkdir -p "$(dirname "$OUTPUT")"
 rm -f "$OUTPUT"
 
 find . -type f \
     -not -path '*/\.*' \
     -not -path './out/*' \
+    -not -path './output/*' \
     -not -path './bin/*' \
     -not -path './tools/*' \
     -not -path '*/self-check*' \
-    -not -name 'PARSER' \
     -not -name 'LEXER' \
+    -not -name 'PARSER' \
+    -not -name 'SEMANT' \
+    -not -name 'ANALYZER' \
+    -not -name 'IR' \
+    -not -name 'COMPILER' \
     -not -name 'Lexer.java' \
     -not -name 'Parser.java' \
     -not -name 'TokenNames.java' \
@@ -25,7 +31,7 @@ find . -type f \
     -not -name '*.jpg' \
     -not -name '*.png' \
     -not -name '*.o' \
-    -not -name '*.out' |
+    -not -name '*.out' | sort |
 
 while IFS= read -r file; do
     printf '\n=======\n%s\n========\n' "$file" >> "$OUTPUT"
