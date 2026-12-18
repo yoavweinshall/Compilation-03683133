@@ -1,6 +1,8 @@
 package ast;
 
 import types.*;
+import temp.*;
+import ir.*;
 
 public class AstExpBinop extends AstExp
 {
@@ -90,5 +92,27 @@ public class AstExpBinop extends AstExp
 
 		this.semantType = TypeInt.getInstance();
 		return this.semantType;
+	}
+
+	@Override
+	public Temp irMe()
+	{
+		Temp t1 = left.irMe();
+		Temp t2 = right.irMe();
+		Temp dst = TempFactory.getInstance().getFreshTemp();
+
+		switch (op)
+		{
+			case 0: Ir.getInstance().AddIrCommand(new IrCommandBinopAddIntegers(dst, t1, t2)); break;
+			case 1: Ir.getInstance().AddIrCommand(new IrCommandBinopSubIntegers(dst, t1, t2)); break;
+			case 2: Ir.getInstance().AddIrCommand(new IrCommandBinopMulIntegers(dst, t1, t2)); break;
+			case 3: Ir.getInstance().AddIrCommand(new IrCommandBinopDivIntegers(dst, t1, t2)); break;
+			case 4: Ir.getInstance().AddIrCommand(new IrCommandBinopLtIntegers(dst, t1, t2));  break;
+			case 5: Ir.getInstance().AddIrCommand(new IrCommandBinopGtIntegers(dst, t1, t2));  break;
+			case 6: Ir.getInstance().AddIrCommand(new IrCommandBinopEqIntegers(dst, t1, t2));  break;
+			case 7: Ir.getInstance().AddIrCommand(new IrCommandBinopAndIntegers(dst, t1, t2)); break;
+			case 8: Ir.getInstance().AddIrCommand(new IrCommandBinopOrIntegers(dst, t1, t2));  break;
+		}
+		return dst;
 	}
 }

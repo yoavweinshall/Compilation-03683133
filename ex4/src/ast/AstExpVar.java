@@ -1,6 +1,7 @@
 package ast;
 
 import types.*;
+import temp.*;
 
 public class AstExpVar extends AstExp
 {
@@ -31,5 +32,11 @@ public class AstExpVar extends AstExp
 	{
 		this.semantType = var.semantMe();
 		return this.semantType;
+	}
+
+	@Override
+	public Temp irMe()
+	{
+		return var.irMe();
 	}
 }

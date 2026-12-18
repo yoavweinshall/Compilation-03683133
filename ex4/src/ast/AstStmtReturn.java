@@ -2,6 +2,8 @@ package ast;
 
 import types.*;
 import symboltable.*;
+import temp.*;
+import ir.*;
 
 public class AstStmtReturn extends AstStmt
 {
@@ -61,6 +63,14 @@ public class AstStmtReturn extends AstStmt
 			}
 		}
 
+		return null;
+	}
+
+	@Override
+	public Temp irMe()
+	{
+		Temp val = (exp != null) ? exp.irMe() : null;
+		Ir.getInstance().AddIrCommand(new IrCommandReturn(val));
 		return null;
 	}
 }

@@ -1,6 +1,8 @@
 package ast;
 
 import types.*;
+import temp.*;
+import ir.*;
 
 public class AstStmtAssign extends AstStmt
 {
@@ -41,6 +43,19 @@ public class AstStmtAssign extends AstStmt
 			semanticError();
 		}
 
+		return null;
+	}
+
+	@Override
+	public Temp irMe()
+	{
+		Temp src = exp.irMe();
+		if (var instanceof AstVarSimple)
+		{
+			AstVarSimple sv = (AstVarSimple) var;
+			String irName = makeIrVarName(sv.name, sv.varKind, sv.varIndex);
+			Ir.getInstance().AddIrCommand(new IrCommandStore(irName, sv.name, src));
+		}
 		return null;
 	}
 }

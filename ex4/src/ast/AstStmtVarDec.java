@@ -1,6 +1,7 @@
 package ast;
 
 import types.*;
+import temp.*;
 
 public class AstStmtVarDec extends AstStmt
 {
@@ -31,6 +32,13 @@ public class AstStmtVarDec extends AstStmt
 		{
 			return varDec.semantMe();
 		}
+		return null;
+	}
+
+	@Override
+	public Temp irMe()
+	{
+		if (varDec != null) return varDec.irMe();
 		return null;
 	}
 }

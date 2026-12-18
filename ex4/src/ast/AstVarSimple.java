@@ -2,6 +2,8 @@ package ast;
 
 import types.*;
 import symboltable.*;
+import temp.*;
+import ir.*;
 
 public class AstVarSimple extends AstVar
 {
@@ -40,5 +42,14 @@ public class AstVarSimple extends AstVar
 		this.varIndex = entry.varIndex;
 		this.semantType = entry.type;
 		return entry.type;
+	}
+
+	@Override
+	public Temp irMe()
+	{
+		Temp dst = TempFactory.getInstance().getFreshTemp();
+		String irName = makeIrVarName(name, varKind, varIndex);
+		Ir.getInstance().AddIrCommand(new IrCommandLoad(dst, irName, name));
+		return dst;
 	}
 }

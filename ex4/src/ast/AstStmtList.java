@@ -1,6 +1,7 @@
 package ast;
 
 import types.*;
+import temp.*;
 
 public class AstStmtList extends AstNode
 {
@@ -36,6 +37,14 @@ public class AstStmtList extends AstNode
 	{
 		if (head != null) head.semantMe();
 		if (tail != null) tail.semantMe();
+		return null;
+	}
+
+	@Override
+	public Temp irMe()
+	{
+		if (head != null) head.irMe();
+		if (tail != null) tail.irMe();
 		return null;
 	}
 }

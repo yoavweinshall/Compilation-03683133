@@ -2,6 +2,8 @@ package ast;
 
 import types.*;
 import symboltable.*;
+import temp.*;
+import ir.*;
 
 public class AstDecFunc extends AstDec
 {
@@ -144,5 +146,16 @@ public class AstDecFunc extends AstDec
 
 		this.semantType = funcType;
 		return funcType;
+	}
+
+	@Override
+	public Temp irMe()
+	{
+		Ir.getInstance().AddIrCommand(new IrCommandLabel(name));
+		if (body != null)
+		{
+			body.irMe();
+		}
+		return null;
 	}
 }

@@ -2,6 +2,7 @@ package ast;
 
 import types.*;
 import temp.*;
+import symboltable.*;
 
 public abstract class AstNode
 {
@@ -32,5 +33,14 @@ public abstract class AstNode
 	protected void semanticError()
 	{
 		throw new RuntimeException(String.valueOf(lineNumber));
+	}
+
+	public static String makeIrVarName(String name, VarKind kind, int index)
+	{
+		if (kind == VarKind.GLOBAL)
+		{
+			return "global_" + name;
+		}
+		return kind.name().toLowerCase() + "_" + index + "_" + name;
 	}
 }

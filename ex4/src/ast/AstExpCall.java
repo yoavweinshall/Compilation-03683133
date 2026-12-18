@@ -2,6 +2,8 @@ package ast;
 
 import types.*;
 import symboltable.*;
+import temp.*;
+import ir.*;
 
 public class AstExpCall extends AstExp
 {
@@ -86,5 +88,16 @@ public class AstExpCall extends AstExp
 
 		this.semantType = funcType.returnType;
 		return funcType.returnType;
+	}
+
+	@Override
+	public Temp irMe()
+	{
+		if ("PrintInt".equals(funcName) && args != null && args.head != null)
+		{
+			Temp t = args.head.irMe();
+			Ir.getInstance().AddIrCommand(new IrCommandPrintInt(t));
+		}
+		return null;
 	}
 }

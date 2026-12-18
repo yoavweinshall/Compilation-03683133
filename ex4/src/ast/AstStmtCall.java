@@ -1,6 +1,7 @@
 package ast;
 
 import types.*;
+import temp.*;
 
 public class AstStmtCall extends AstStmt
 {
@@ -31,6 +32,13 @@ public class AstStmtCall extends AstStmt
 		{
 			call.semantMe();
 		}
+		return null;
+	}
+
+	@Override
+	public Temp irMe()
+	{
+		if (call != null) call.irMe();
 		return null;
 	}
 }

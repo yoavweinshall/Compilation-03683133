@@ -2,6 +2,8 @@ package ast;
 
 import types.*;
 import symboltable.*;
+import temp.*;
+import ir.*;
 
 public class AstDecVar extends AstDec
 {
@@ -101,5 +103,19 @@ public class AstDecVar extends AstDec
 
 		this.semantType = varType;
 		return varType;
+	}
+
+	@Override
+	public Temp irMe()
+	{
+		String irName = makeIrVarName(name, varKind, varIndex);
+		Ir.getInstance().AddIrCommand(new IrCommandAllocate(irName, name));
+
+		if (initExp != null)
+		{
+			Temp val = initExp.irMe();
+			Ir.getInstance().AddIrCommand(new IrCommandStore(irName, name, val));
+		}
+		return null;
 	}
 }

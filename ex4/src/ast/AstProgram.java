@@ -2,6 +2,7 @@ package ast;
 
 import types.*;
 import symboltable.*;
+import temp.*;
 
 public class AstProgram extends AstNode
 {
@@ -35,6 +36,30 @@ public class AstProgram extends AstNode
 		{
 			decList.semantMe();
 		}
+		return null;
+	}
+
+	@Override
+	public Temp irMe()
+	{
+		/* Pass 1: all global variables in source order (even if declared after main) */
+		for (AstDecList it = decList; it != null; it = it.tail)
+		{
+			if (it.head instanceof AstDecVar)
+			{
+				it.head.irMe();
+			}
+		}
+
+		/* Pass 2: function declarations (main) */
+		for (AstDecList it = decList; it != null; it = it.tail)
+		{
+			if (it.head instanceof AstDecFunc)
+			{
+				it.head.irMe();
+			}
+		}
+
 		return null;
 	}
 }
