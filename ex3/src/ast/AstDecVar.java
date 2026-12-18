@@ -5,89 +5,101 @@ import symboltable.*;
 
 public class AstDecVar extends AstDec
 {
-	/****************/
-	/* DATA MEMBERS */
-	/****************/
-	public String type;
+	public AstType type;
 	public String name;
-	public AstExp initialValue;
-	
-	/******************/
-	/* CONSTRUCTOR(S) */
-	/******************/
-	public AstDecVar(String type, String name, AstExp initialValue)
-	{
-		/******************************/
-		/* SET A UNIQUE SERIAL NUMBER */
-		/******************************/
-		serialNumber = AstNodeSerialNumber.getFresh();
+	public AstExp initExp;
 
+	/* AST annotation metadata (Tutorial 6) */
+	public VarKind varKind = VarKind.NONE;
+	public int varIndex = 0;
+
+	public AstDecVar(AstType type, String name, AstExp initExp)
+	{
+		serialNumber = AstNodeSerialNumber.getFresh();
+		System.out.format("====================== varDec -> type ID( %s )\n", name);
 		this.type = type;
 		this.name = name;
-		this.initialValue = initialValue;
+		this.initExp = initExp;
 	}
 
-	/************************************************************/
-	/* The printing message for a variable declaration AST node */
-	/************************************************************/
 	public void printMe()
 	{
-		/****************************************/
-		/* AST NODE TYPE = AST VAR DECLARATION */
-		/***************************************/
-		if (initialValue != null) System.out.format("VAR-DEC(%s):%s := initialValue\n",name,type);
-		if (initialValue == null) System.out.format("VAR-DEC(%s):%s                \n",name,type);
+		System.out.format("AST NODE VAR DEC( %s )\n", name);
 
-		/**************************************/
-		/* RECURSIVELY PRINT initialValue ... */
-		/**************************************/
-		if (initialValue != null) initialValue.printMe();
+		if (type != null) type.printMe();
+		if (initExp != null) initExp.printMe();
 
-		/**********************************/
-		/* PRINT to AST GRAPHVIZ DOT file */
-		/**********************************/
 		AstGraphviz.getInstance().logNode(
-                serialNumber,
-			String.format("VAR\nDEC(%s)\n:%s",name,type));
+			serialNumber,
+			String.format("VAR DEC\n(%s)", name));
 
-		/****************************************/
-		/* PRINT Edges to AST GRAPHVIZ DOT file */
-		/****************************************/
-		if (initialValue != null) AstGraphviz.getInstance().logEdge(serialNumber,initialValue.serialNumber);
-			
+		if (type != null) AstGraphviz.getInstance().logEdge(serialNumber, type.serialNumber);
+		if (initExp != null) AstGraphviz.getInstance().logEdge(serialNumber, initExp.serialNumber);
 	}
 
+	@Override
 	public Type semantMe()
 	{
-		Type t;
-	
-		/****************************/
-		/* [1] Check If Type exists */
-		/****************************/
-		t = SymbolTable.getInstance().find(type);
-		if (t == null)
+		SymbolTable st = SymbolTable.getInstance();
+
+		/* [1] Resolve declared type (cannot be void) */
+		Type varType = type.semantMe();
+		if (varType == null || varType == TypeVoid.getInstance())
 		{
-			System.out.format(">> ERROR [%d:%d] non existing type %s\n",2,2,type);
-			System.exit(0);
-		}
-		
-		/**************************************/
-		/* [2] Check That Name does NOT exist */
-		/**************************************/
-		if (SymbolTable.getInstance().find(name) != null)
-		{
-			System.out.format(">> ERROR [%d:%d] variable %s already exists in scope\n",2,2,name);				
+			semanticError();
 		}
 
-		/************************************************/
-		/* [3] Enter the Identifier to the Symbol Table */
-		/************************************************/
-		SymbolTable.getInstance().enter(name,t);
+		/* [2] Check initializer expression if present */
+		if (initExp != null)
+		{
+			Type initType = initExp.semantMe();
+			if (!Type.isAssignable(varType, initType))
+			{
+				semanticError();
+			}
+		}
 
-		/************************************************************/
-		/* [4] Return value is irrelevant for variable declarations */
-		/************************************************************/
-		return null;		
+		/* [3] Distinguish class field vs global variable vs local variable */
+		boolean isClassField = (st.currentClass != null && st.currentFunctionReturnType == null);
+
+		if (isClassField)
+		{
+			/* No shadowing of fields or methods in self or any superclass */
+			if (st.currentClass.findMember(name) != null)
+			{
+				semanticError();
+			}
+
+			int fieldIdx = ++st.currentClass.fieldCount;
+			TypeClassVarDec fieldDec = new TypeClassVarDec(varType, name, fieldIdx);
+			st.currentClass.addMember(fieldDec);
+
+			this.varKind = VarKind.FIELD;
+			this.varIndex = fieldIdx;
+			st.enter(name, varType, VarKind.FIELD, fieldIdx);
+		}
+		else
+		{
+			/* Duplicate identifier in current scope */
+			if (st.findInCurrentScope(name) != null)
+			{
+				semanticError();
+			}
+
+			if (st.isGlobalScope())
+			{
+				this.varKind = VarKind.GLOBAL;
+				this.varIndex = 0;
+			}
+			else
+			{
+				this.varKind = VarKind.LOCAL;
+				this.varIndex = st.nextLocalIndex();
+			}
+			st.enter(name, varType, this.varKind, this.varIndex);
+		}
+
+		this.semantType = varType;
+		return varType;
 	}
-	
 }
