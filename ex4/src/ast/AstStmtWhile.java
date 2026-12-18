@@ -1,71 +1,47 @@
 package ast;
 
-import temp.*;
-import ir.*;
+import types.*;
+import symboltable.*;
 
 public class AstStmtWhile extends AstStmt
 {
 	public AstExp cond;
 	public AstStmtList body;
 
-	/*******************/
-	/*  CONSTRUCTOR(S) */
-	/*******************/
 	public AstStmtWhile(AstExp cond, AstStmtList body)
 	{
+		serialNumber = AstNodeSerialNumber.getFresh();
+		System.out.print("====================== stmt -> WHILE ( exp ) { stmtList }\n");
 		this.cond = cond;
 		this.body = body;
 	}
 
-	public Temp irMe()
+	public void printMe()
 	{
-		/*******************************/
-		/* [1] Allocate 2 fresh labels */
-		/*******************************/
-		String labelEnd   = IrCommand.getFreshLabel("end");
-		String labelStart = IrCommand.getFreshLabel("start");
+		System.out.print("AST NODE WHILE STMT\n");
 
-		/*********************************/
-		/* [2] entry label for the while */
-		/*********************************/
-		Ir.
-				getInstance().
-				AddIrCommand(new IrCommandLabel(labelStart));
+		if (cond != null) cond.printMe();
+		if (body != null) body.printMe();
 
-		/********************/
-		/* [3] cond.IRme(); */
-		/********************/
-		Temp condTemp = cond.irMe();
+		AstGraphviz.getInstance().logNode(serialNumber, "WHILE");
 
-		/******************************************/
-		/* [4] Jump conditionally to the loop end */
-		/******************************************/
-		Ir.
-				getInstance().
-				AddIrCommand(new IrCommandJumpIfEqToZero(condTemp,labelEnd));
+		if (cond != null) AstGraphviz.getInstance().logEdge(serialNumber, cond.serialNumber);
+		if (body != null) AstGraphviz.getInstance().logEdge(serialNumber, body.serialNumber);
+	}
 
-		/*******************/
-		/* [5] body.IRme() */
-		/*******************/
-		body.irMe();
+	@Override
+	public Type semantMe()
+	{
+		if (cond.semantMe() != TypeInt.getInstance())
+		{
+			semanticError();
+		}
 
-		/******************************/
-		/* [6] Jump to the loop entry */
-		/******************************/
-		Ir.
-				getInstance().
-				AddIrCommand(new IrCommandJumpLabel(labelStart));
+		SymbolTable st = SymbolTable.getInstance();
+		st.beginScope();
+		if (body != null) body.semantMe();
+		st.endScope();
 
-		/**********************/
-		/* [7] Loop end label */
-		/**********************/
-		Ir.
-				getInstance().
-				AddIrCommand(new IrCommandLabel(labelEnd));
-
-		/*******************/
-		/* [8] return null */
-		/*******************/
 		return null;
 	}
 }

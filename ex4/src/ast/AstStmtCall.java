@@ -1,48 +1,36 @@
 package ast;
 
-import temp.*;
+import types.*;
 
 public class AstStmtCall extends AstStmt
 {
-	/****************/
-	/* DATA MEMBERS */
-	/****************/
-	public AstExpCall callExp;
-	
-	/******************/
-	/* CONSTRUCTOR(S) */
-	/******************/
-	public AstStmtCall(AstExpCall callExp)
-	{
-		/******************************/
-		/* SET A UNIQUE SERIAL NUMBER */
-		/******************************/
-		serialNumber = AstNodeSerialNumber.getFresh();
+	public AstExpCall call;
 
-		this.callExp = callExp;
+	public AstStmtCall(AstExpCall call)
+	{
+		serialNumber = AstNodeSerialNumber.getFresh();
+		System.out.print("====================== stmt -> callExp SEMICOLON\n");
+		this.call = call;
 	}
-	
+
 	public void printMe()
 	{
-		callExp.printMe();
+		System.out.print("AST NODE CALL STMT\n");
 
-		/***************************************/
-		/* PRINT Node to AST GRAPHVIZ DOT file */
-		/***************************************/
-		AstGraphviz.getInstance().logNode(
-                serialNumber,
-			String.format("STMT\nCALL"));
-		
-		/****************************************/
-		/* PRINT Edges to AST GRAPHVIZ DOT file */
-		/****************************************/
-		AstGraphviz.getInstance().logEdge(serialNumber,callExp.serialNumber);
+		if (call != null) call.printMe();
+
+		AstGraphviz.getInstance().logNode(serialNumber, "CALL\nSTMT");
+
+		if (call != null) AstGraphviz.getInstance().logEdge(serialNumber, call.serialNumber);
 	}
 
-	public Temp irMe()
+	@Override
+	public Type semantMe()
 	{
-		if (callExp != null) callExp.irMe();
-
+		if (call != null)
+		{
+			call.semantMe();
+		}
 		return null;
 	}
 }

@@ -2,135 +2,147 @@ package ast;
 
 import types.*;
 import symboltable.*;
-import temp.*;
-import ir.*;
 
 public class AstDecFunc extends AstDec
 {
-	/****************/
-	/* DATA MEMBERS */
-	/****************/
-	public String returnTypeName;
+	public AstType returnType;
 	public String name;
-	public AstTypeNameList params;
+	public AstParamList params;
 	public AstStmtList body;
-	
-	/******************/
-	/* CONSTRUCTOR(S) */
-	/******************/
-	public AstDecFunc(
-		String returnTypeName,
-		String name,
-		AstTypeNameList params,
-		AstStmtList body)
-	{
-		/******************************/
-		/* SET A UNIQUE SERIAL NUMBER */
-		/******************************/
-		serialNumber = AstNodeSerialNumber.getFresh();
 
-		this.returnTypeName = returnTypeName;
+	/* AST annotation metadata (Tutorial 6) */
+	public int localVarCount = 0;
+
+	public AstDecFunc(AstType returnType, String name, AstParamList params, AstStmtList body)
+	{
+		serialNumber = AstNodeSerialNumber.getFresh();
+		System.out.format("====================== funcDec -> type ID( %s )\n", name);
+		this.returnType = returnType;
 		this.name = name;
 		this.params = params;
 		this.body = body;
 	}
 
-	/************************************************************/
-	/* The printing message for a function declaration AST node */
-	/************************************************************/
 	public void printMe()
 	{
-		/*************************************************/
-		/* AST NODE TYPE = AST NODE FUNCTION DECLARATION */
-		/*************************************************/
-		System.out.format("FUNC(%s):%s\n",name,returnTypeName);
+		System.out.format("AST NODE FUNC DEC( %s )\n", name);
 
-		/***************************************/
-		/* RECURSIVELY PRINT params + body ... */
-		/***************************************/
+		if (returnType != null) returnType.printMe();
 		if (params != null) params.printMe();
-		if (body   != null) body.printMe();
-		
-		/***************************************/
-		/* PRINT Node to AST GRAPHVIZ DOT file */
-		/***************************************/
+		if (body != null) body.printMe();
+
 		AstGraphviz.getInstance().logNode(
-                serialNumber,
-			String.format("FUNC(%s)\n:%s\n",name,returnTypeName));
-		
-		/****************************************/
-		/* PRINT Edges to AST GRAPHVIZ DOT file */
-		/****************************************/
-		if (params != null) AstGraphviz.getInstance().logEdge(serialNumber,params.serialNumber);
-		if (body   != null) AstGraphviz.getInstance().logEdge(serialNumber,body.serialNumber);
+			serialNumber,
+			String.format("FUNC DEC\n(%s)", name));
+
+		if (returnType != null) AstGraphviz.getInstance().logEdge(serialNumber, returnType.serialNumber);
+		if (params != null) AstGraphviz.getInstance().logEdge(serialNumber, params.serialNumber);
+		if (body != null) AstGraphviz.getInstance().logEdge(serialNumber, body.serialNumber);
 	}
 
+	private boolean sameSignature(TypeFunction f1, TypeFunction f2)
+	{
+		if (f1.returnType != f2.returnType) return false;
+		TypeList p1 = f1.params;
+		TypeList p2 = f2.params;
+		while (p1 != null && p2 != null)
+		{
+			if (p1.head != p2.head) return false;
+			p1 = p1.tail;
+			p2 = p2.tail;
+		}
+		return p1 == null && p2 == null;
+	}
+
+	private TypeList buildParamTypeList(AstParamList node)
+	{
+		if (node == null) return null;
+
+		Type t = node.type.semantMe();
+		if (t == null || t == TypeVoid.getInstance())
+		{
+			node.semanticError();
+		}
+		node.semantType = t;
+		return new TypeList(t, buildParamTypeList(node.tail));
+	}
+
+	@Override
 	public Type semantMe()
 	{
-		Type t;
-		Type returnType = null;
-		TypeList type_list = null;
+		SymbolTable st = SymbolTable.getInstance();
 
-		/*******************/
-		/* [0] return type */
-		/*******************/
-		returnType = SymbolTable.getInstance().find(returnTypeName);
-		if (returnType == null)
+		/* [1] Resolve return type and parameter types (preserving order) */
+		Type retType = returnType.semantMe();
+		TypeList paramTypes = buildParamTypeList(params);
+		TypeFunction funcType = new TypeFunction(retType, name, paramTypes);
+
+		/* [2] Validate and register function in enclosing scope (before body, for recursion) */
+		if (st.currentClass != null)
 		{
-			System.out.format(">> ERROR [%d:%d] non existing return type %s\n",6,6,returnType);				
-		}
-	
-		/****************************/
-		/* [1] Begin Function Scope */
-		/****************************/
-		SymbolTable.getInstance().beginScope();
+			/* No overloading or shadowing within the same class */
+			if (st.currentClass.findMemberInSelf(name) != null)
+			{
+				semanticError();
+			}
 
-		/***************************/
-		/* [2] Semant Input Params */
-		/***************************/
-		for (AstTypeNameList it = params; it  != null; it = it.tail)
+			/* Check superclass chain for overriding or illegal shadowing */
+			if (st.currentClass.father != null)
+			{
+				Type superMember = st.currentClass.father.findMember(name);
+				if (superMember != null)
+				{
+					if (!(superMember instanceof TypeFunction))
+					{
+						semanticError();
+					}
+					if (!sameSignature(funcType, (TypeFunction) superMember))
+					{
+						semanticError();
+					}
+				}
+			}
+
+			st.currentClass.addMember(funcType);
+			st.enter(name, funcType, VarKind.NONE, 0);
+		}
+		else
 		{
-			t = SymbolTable.getInstance().find(it.head.type);
-			if (t == null)
+			if (st.findInCurrentScope(name) != null)
 			{
-				System.out.format(">> ERROR [%d:%d] non existing type %s\n",2,2,it.head.type);				
+				semanticError();
 			}
-			else
-			{
-				type_list = new TypeList(t,type_list);
-				SymbolTable.getInstance().enter(it.head.name,t);
-			}
+			st.enter(name, funcType, VarKind.NONE, 0);
 		}
 
-		/*******************/
-		/* [3] Semant Body */
-		/*******************/
-		body.semantMe();
+		/* [3] Begin function scope and enter parameters */
+		st.currentFunctionReturnType = retType;
+		st.resetFunctionCounters();
+		st.beginScope();
 
-		/*****************/
-		/* [4] End Scope */
-		/*****************/
-		SymbolTable.getInstance().endScope();
+		for (AstParamList it = params; it != null; it = it.tail)
+		{
+			if (st.findInCurrentScope(it.name) != null)
+			{
+				it.semanticError();
+			}
+			it.varKind = VarKind.PARAM;
+			it.varIndex = st.nextParamIndex();
+			st.enter(it.name, it.semantType, VarKind.PARAM, it.varIndex);
+		}
 
-		/***************************************************/
-		/* [5] Enter the Function Type to the Symbol Table */
-		/***************************************************/
-		SymbolTable.getInstance().enter(name,new TypeFunction(returnType,name,type_list));
+		/* [4] Semant function body */
+		if (body != null)
+		{
+			body.semantMe();
+		}
 
-		/************************************************************/
-		/* [6] Return value is irrelevant for function declarations */
-		/************************************************************/
-		return null;		
+		/* [5] Record local variable count annotation and close scope */
+		this.localVarCount = st.localVarCounter;
+		st.endScope();
+		st.currentFunctionReturnType = null;
+
+		this.semantType = funcType;
+		return funcType;
 	}
-
-	public Temp irMe()
-	{
-		Ir.
-				getInstance().
-				AddIrCommand(new IrCommandLabel("main"));
-		if (body != null) body.irMe();
-
-		return null;
-	}
-	
 }

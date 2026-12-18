@@ -113,6 +113,8 @@ compile:
 	@echo "*                                                         *"
 	@echo "***********************************************************"
 	jar cfm ANALYZER ${MANIFEST_FILE} -C ${BIN_DIR} .
+
+run: compile
 	@echo "\n"
 	@echo "*****************************"
 	@echo "*                           *"
@@ -121,4 +123,5 @@ compile:
 	@echo "*                           *"
 	@echo "*                           *"
 	@echo "*****************************"
+	mkdir -p ${OUTPUT_DIR}
 	java -jar ANALYZER ${INPUT} ${OUTPUT}
