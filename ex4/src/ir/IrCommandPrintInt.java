@@ -1,23 +1,27 @@
-/***********/
-/* PACKAGE */
-/***********/
 package ir;
 
-/*******************/
-/* GENERAL IMPORTS */
-/*******************/
-
-/*******************/
-/* PROJECT IMPORTS */
-/*******************/
+import java.util.Collections;
+import java.util.List;
 import temp.*;
 
 public class IrCommandPrintInt extends IrCommand
 {
-	Temp t;
-	
+	public Temp t;
+
 	public IrCommandPrintInt(Temp t)
 	{
 		this.t = t;
+	}
+
+	@Override
+	public List<Temp> getUsedTemps()
+	{
+		return (t != null) ? Collections.singletonList(t) : Collections.emptyList();
+	}
+
+	@Override
+	public String toString()
+	{
+		return "PRINT_INT " + t;
 	}
 }

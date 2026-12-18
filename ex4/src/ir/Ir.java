@@ -1,65 +1,34 @@
-/***********/
-/* PACKAGE */
-/***********/
 package ir;
 
-/*******************/
-/* GENERAL IMPORTS */
-/*******************/
-
-/*******************/
-/* PROJECT IMPORTS */
-/*******************/
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 
 public class Ir
 {
-	private IrCommand head=null;
-	private IrCommandList tail=null;
+	private final List<IrCommand> commands = new ArrayList<>();
 
-	/******************/
-	/* Add Ir command */
-	/******************/
 	public void AddIrCommand(IrCommand cmd)
 	{
-		if ((head == null) && (tail == null))
+		if (cmd != null)
 		{
-			this.head = cmd;
-		}
-		else if ((head != null) && (tail == null))
-		{
-			this.tail = new IrCommandList(cmd,null);
-		}
-		else
-		{
-			IrCommandList it = tail;
-			while ((it != null) && (it.tail != null))
-			{
-				it = it.tail;
-			}
-			it.tail = new IrCommandList(cmd,null);
+			commands.add(cmd);
 		}
 	}
 
-	/**************************************/
-	/* USUAL SINGLETON IMPLEMENTATION ... */
-	/**************************************/
+	public List<IrCommand> getCommands()
+	{
+		return Collections.unmodifiableList(commands);
+	}
+
 	private static Ir instance = null;
 
-	/*****************************/
-	/* PREVENT INSTANTIATION ... */
-	/*****************************/
 	protected Ir() {}
 
-	/******************************/
-	/* GET SINGLETON INSTANCE ... */
-	/******************************/
 	public static Ir getInstance()
 	{
 		if (instance == null)
 		{
-			/*******************************/
-			/* [0] The instance itself ... */
-			/*******************************/
 			instance = new Ir();
 		}
 		return instance;
