@@ -1,6 +1,10 @@
 import java.io.*;
+import java.util.*;
 
 import ast.*;
+import ir.*;
+import cfg.*;
+import dfa.*;
 
 public class Main
 {
@@ -28,15 +32,26 @@ public class Main
 			/* [3] Parse input program */
 			ast = (AstNode) p.parse().value;
 
-			/* [4] Semant the AST */
+			/* [4] Semant and translate AST to IR */
 			if (ast != null)
 			{
 				ast.semantMe();
 				ast.irMe();
 			}
 
-			/* [5] Write OK and close output file before AST visualization */
-			fileWriter.print("OK");
+			/* [5] Build CFG and run Uninitialized Variables Analysis */
+			Cfg cfg = new Cfg(Ir.getInstance().getCommands());
+			Set<String> uninitVars = UninitializedVarAnalysis.analyze(cfg);
+
+			/* [6] Write analysis result and close output file */
+			if (uninitVars.isEmpty())
+			{
+				fileWriter.print("!OK");
+			}
+			else
+			{
+				fileWriter.print(String.join("\n", uninitVars));
+			}
 			fileWriter.close();
 			fileWriter = null;
 			parseSucceeded = true;
@@ -51,7 +66,7 @@ public class Main
 		}
 		catch (Exception e)
 		{
-			/* Syntax error */
+			/* Syntax or semantic error */
 			if (fileWriter != null)
 			{
 				String msg = e.getMessage();
@@ -77,7 +92,7 @@ public class Main
 			}
 		}
 
-		/* [5] Print AST and finalize Graphviz DOT file safely */
+		/* [7] Print AST and finalize Graphviz DOT file safely */
 		if (parseSucceeded && ast != null)
 		{
 			try
@@ -87,7 +102,7 @@ public class Main
 			}
 			catch (Throwable ignored)
 			{
-				/* Do not affect parse output if Graphviz logging fails */
+				/* Do not affect analyzer output if Graphviz logging fails */
 			}
 		}
 	}
