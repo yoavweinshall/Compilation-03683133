@@ -128,6 +128,16 @@ void main() {
 }
 int b := a + 2;"
 
+run_test "Main_can_use_global_declared_after_main" "!OK" \
+"void main() {
+    PrintInt(a);
+}
+int a := 1;"
+
+run_test "Forward_global_initializer_is_semantic_error" "ERROR(1)" \
+"int a := b;
+int b := 1;"
+
 run_test "Global_after_main_uninit_used_in_global" "u" \
 "int u;
 void main() {

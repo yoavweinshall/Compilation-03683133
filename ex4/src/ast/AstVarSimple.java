@@ -38,6 +38,14 @@ public class AstVarSimple extends AstVar
 			semanticError();
 		}
 
+		if (SymbolTable.getInstance().globalInitializerActive &&
+			SymbolTable.getInstance().isGlobalScope() &&
+			entry.kind == VarKind.GLOBAL &&
+			!SymbolTable.getInstance().initializedGlobalNames.contains(name))
+		{
+			semanticError();
+		}
+
 		this.varKind = entry.kind;
 		this.varIndex = entry.varIndex;
 		this.semantType = entry.type;

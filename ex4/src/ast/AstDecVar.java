@@ -14,6 +14,7 @@ public class AstDecVar extends AstDec
 	/* AST annotation metadata (Tutorial 6) */
 	public VarKind varKind = VarKind.NONE;
 	public int varIndex = 0;
+	public boolean predeclared = false;
 
 	public AstDecVar(AstType type, String name, AstExp initExp)
 	{
@@ -43,6 +44,23 @@ public class AstDecVar extends AstDec
 	public Type semantMe()
 	{
 		SymbolTable st = SymbolTable.getInstance();
+
+		if (predeclared)
+		{
+			Type varType = semantType;
+			if (initExp != null)
+			{
+				st.globalInitializerActive = true;
+				Type initType = initExp.semantMe();
+				st.globalInitializerActive = false;
+				if (!Type.isAssignable(varType, initType))
+				{
+					semanticError();
+				}
+			}
+			st.initializedGlobalNames.add(name);
+			return varType;
+		}
 
 		/* [1] Resolve declared type (cannot be void) */
 		Type varType = type.semantMe();

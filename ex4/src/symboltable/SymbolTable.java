@@ -2,6 +2,8 @@ package symboltable;
 
 import java.io.File;
 import java.io.PrintWriter;
+import java.util.HashSet;
+import java.util.Set;
 import types.*;
 
 public class SymbolTable
@@ -17,6 +19,8 @@ public class SymbolTable
 	public int scopeDepth = 0;
 	public int localVarCounter = 0;
 	public int paramCounter = 0;
+	public boolean globalInitializerActive = false;
+	public Set<String> initializedGlobalNames = new HashSet<>();
 
 	private int hash(String s)
 	{
