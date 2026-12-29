@@ -81,6 +81,12 @@ public class UninitializedVarAnalysis implements DataFlowAnalysis<Set<String>>
 			}
 		}
 
+		/* Each temp is read only once, so drop it after use to keep the sets small */
+		for (temp.Temp used : cmd.getUsedTemps())
+		{
+			if (used != null) out.remove(used.toString());
+		}
+
 		return out;
 	}
 
