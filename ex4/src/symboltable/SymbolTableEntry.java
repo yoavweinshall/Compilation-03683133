@@ -1,54 +1,29 @@
-/***********/
-/* PACKAGE */
-/***********/
 package symboltable;
 
-/*******************/
-/* PROJECT IMPORTS */
-/*******************/
 import types.*;
 
-/**********************/
-/* SYMBOL TABLE ENTRY */
-/**********************/
 public class SymbolTableEntry
 {
-	/*********/
-	/* index */
-	/*********/
 	int index;
-	
-	/********/
-	/* name */
-	/********/
 	public String name;
-
-	/******************/
-	/* TYPE value ... */
-	/******************/
 	public Type type;
-
-	/*********************************************/
-	/* prevtop and next symbol table entries ... */
-	/*********************************************/
 	public SymbolTableEntry prevtop;
 	public SymbolTableEntry next;
-
-	/****************************************************/
-	/* The prevtopIndex is just for debug purposes ... */
-	/****************************************************/
 	public int prevtopIndex;
-	
-	/******************/
-	/* CONSTRUCTOR(S) */
-	/******************/
+
+	/* AST annotation metadata (Tutorial 6) */
+	public VarKind kind;
+	public int varIndex;
+
 	public SymbolTableEntry(
 		String name,
 		Type type,
 		int index,
 		SymbolTableEntry next,
 		SymbolTableEntry prevtop,
-		int prevtopIndex)
+		int prevtopIndex,
+		VarKind kind,
+		int varIndex)
 	{
 		this.index = index;
 		this.name = name;
@@ -56,5 +31,7 @@ public class SymbolTableEntry
 		this.next = next;
 		this.prevtop = prevtop;
 		this.prevtopIndex = prevtopIndex;
+		this.kind = kind;
+		this.varIndex = varIndex;
 	}
 }

@@ -1,79 +1,109 @@
 import java.io.*;
-import java.io.PrintWriter;
-import java_cup.runtime.Symbol;
+import java.util.*;
+
 import ast.*;
+import ir.*;
+import cfg.*;
+import dfa.*;
 
 public class Main
 {
 	static public void main(String argv[])
 	{
-		Lexer l;
+		Lexer l = null;
 		Parser p;
-		Symbol s;
-		AstDecList ast;
+		AstNode ast = null;
 		FileReader fileReader;
-		PrintWriter fileWriter;
+		PrintWriter fileWriter = null;
 		String inputFileName = argv[0];
 		String outputFileName = argv[1];
+		boolean parseSucceeded = false;
 
 		try
 		{
-			/********************************/
-			/* [1] Initialize a file reader */
-			/********************************/
+			/* [1] Initialize file reader and writer */
 			fileReader = new FileReader(inputFileName);
-
-			/********************************/
-			/* [2] Initialize a file writer */
-			/********************************/
 			fileWriter = new PrintWriter(outputFileName);
 
-			/******************************/
-			/* [3] Initialize a new lexer */
-			/******************************/
+			/* [2] Initialize lexer and parser */
 			l = new Lexer(fileReader);
-
-			/*******************************/
-			/* [4] Initialize a new parser */
-			/*******************************/
 			p = new Parser(l);
 
-			/***********************************/
-			/* [5] 3 ... 2 ... 1 ... Parse !!! */
-			/***********************************/
-			ast = (AstDecList) p.parse().value;
+			/* [3] Parse input program */
+			ast = (AstNode) p.parse().value;
 
-			/*************************/
-			/* [6] Print the AST ... */
-			/*************************/
-			ast.printMe();
+			/* [4] Semant and translate AST to IR */
+			if (ast != null)
+			{
+				ast.semantMe();
+				ast.irMe();
+			}
 
-			/**************************/
-			/* [7] Semant the AST ... */
-			/**************************/
-			ast.semantMe();
+			/* [5] Build CFG and run Uninitialized Variables Analysis */
+			Cfg cfg = new Cfg(Ir.getInstance().getCommands());
+			Set<String> uninitVars = UninitializedVarAnalysis.analyze(cfg);
 
-			/**********************/
-			/* [8] IR the AST ... */
-			/**********************/
-			ast.irMe();
-
-			/**************************/
-			/* [9] Close output file */
-			/**************************/
+			/* [6] Write analysis result and close output file */
+			if (uninitVars.isEmpty())
+			{
+				fileWriter.print("!OK");
+			}
+			else
+			{
+				fileWriter.print(String.join("\n", uninitVars));
+			}
 			fileWriter.close();
-
-			/*************************************/
-			/* [10] Finalize AST GRAPHIZ DOT file */
-			/*************************************/
-			AstGraphviz.getInstance().finalizeFile();
+			fileWriter = null;
+			parseSucceeded = true;
 		}
-
+		catch (Error e)
+		{
+			/* Lexical error */
+			if (fileWriter != null)
+			{
+				fileWriter.print("ERROR");
+			}
+		}
 		catch (Exception e)
 		{
-			e.printStackTrace();
+			/* Syntax or semantic error */
+			if (fileWriter != null)
+			{
+				String msg = e.getMessage();
+				if (msg != null && msg.matches("\\d+"))
+				{
+					fileWriter.print("ERROR(" + msg + ")");
+				}
+				else if (l != null)
+				{
+					fileWriter.print("ERROR(" + l.getLine() + ")");
+				}
+				else
+				{
+					fileWriter.print("ERROR");
+				}
+			}
+		}
+		finally
+		{
+			if (fileWriter != null)
+			{
+				fileWriter.close();
+			}
+		}
+
+		/* [7] Print AST and finalize Graphviz DOT file safely */
+		if (parseSucceeded && ast != null)
+		{
+			try
+			{
+				ast.printMe();
+				AstGraphviz.getInstance().finalizeFile();
+			}
+			catch (Throwable ignored)
+			{
+				/* Do not affect analyzer output if Graphviz logging fails */
+			}
 		}
 	}
 }
-
-

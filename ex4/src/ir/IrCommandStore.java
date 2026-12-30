@@ -1,25 +1,31 @@
-/***********/
-/* PACKAGE */
-/***********/
 package ir;
 
-/*******************/
-/* GENERAL IMPORTS */
-/*******************/
-
-/*******************/
-/* PROJECT IMPORTS */
-/*******************/
+import java.util.Collections;
+import java.util.List;
 import temp.*;
 
 public class IrCommandStore extends IrCommand
 {
-	String varName;
-	Temp src;
-	
-	public IrCommandStore(String varName, Temp src)
+	public String varName;
+	public String sourceName;
+	public Temp src;
+
+	public IrCommandStore(String varName, String sourceName, Temp src)
 	{
-		this.src      = src;
 		this.varName = varName;
+		this.sourceName = sourceName;
+		this.src = src;
+	}
+
+	@Override
+	public List<Temp> getUsedTemps()
+	{
+		return (src != null) ? Collections.singletonList(src) : Collections.emptyList();
+	}
+
+	@Override
+	public String toString()
+	{
+		return "STORE " + varName + " := " + src;
 	}
 }

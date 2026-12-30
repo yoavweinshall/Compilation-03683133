@@ -1,22 +1,19 @@
-/***********/
-/* PACKAGE */
-/***********/
 package ir;
-
-/*******************/
-/* GENERAL IMPORTS */
-/*******************/
-
-/*******************/
-/* PROJECT IMPORTS */
-/*******************/
 
 public class IrCommandAllocate extends IrCommand
 {
-	String varName;
-	
-	public IrCommandAllocate(String varName)
+	public String varName;
+	public String sourceName;
+
+	public IrCommandAllocate(String varName, String sourceName)
 	{
 		this.varName = varName;
+		this.sourceName = sourceName;
+	}
+
+	@Override
+	public String toString()
+	{
+		return "ALLOC " + varName;
 	}
 }

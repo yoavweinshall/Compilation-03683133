@@ -6,123 +6,113 @@ import ir.*;
 
 public class AstExpBinop extends AstExp
 {
-	int op;
+	public int op;
 	public AstExp left;
 	public AstExp right;
-	
-	/******************/
-	/* CONSTRUCTOR(S) */
-	/******************/
+
 	public AstExpBinop(AstExp left, AstExp right, int op)
 	{
-		/******************************/
-		/* SET A UNIQUE SERIAL NUMBER */
-		/******************************/
 		serialNumber = AstNodeSerialNumber.getFresh();
-
-		/***************************************/
-		/* PRINT CORRESPONDING DERIVATION RULE */
-		/***************************************/
 		System.out.print("====================== exp -> exp BINOP exp\n");
-
-		/*******************************/
-		/* COPY INPUT DATA MENBERS ... */
-		/*******************************/
 		this.left = left;
 		this.right = right;
 		this.op = op;
 	}
-	
-	/*************************************************/
-	/* The printing message for a binop exp AST node */
-	/*************************************************/
+
 	public void printMe()
 	{
-		String sop="";
-		
-		/*********************************/
-		/* CONVERT OP to a printable sop */
-		/*********************************/
-		if (op == 0) {sop = "+";}
-		if (op == 1) {sop = "-";}
-		if (op == 3) {sop = "=";}
+		String sop = "";
+		if (op == 0) { sop = "+"; }
+		if (op == 1) { sop = "-"; }
+		if (op == 2) { sop = "*"; }
+		if (op == 3) { sop = "/"; }
+		if (op == 4) { sop = "<"; }
+		if (op == 5) { sop = ">"; }
+		if (op == 6) { sop = "="; }
+		if (op == 7) { sop = "and"; }
+		if (op == 8) { sop = "or"; }
 
-		/**********************************/
-		/* AST NODE TYPE = AST BINOP EXP */
-		/*********************************/
 		System.out.print("AST NODE BINOP EXP\n");
-		System.out.format("BINOP EXP(%s)\n",sop);
 
-		/**************************************/
-		/* RECURSIVELY PRINT left + right ... */
-		/**************************************/
 		if (left != null) left.printMe();
 		if (right != null) right.printMe();
 
-		/***************************************/
-		/* PRINT Node to AST GRAPHVIZ DOT file */
-		/***************************************/
 		AstGraphviz.getInstance().logNode(
-                serialNumber,
-			String.format("BINOP(%s)",sop));
-		
-		/****************************************/
-		/* PRINT Edges to AST GRAPHVIZ DOT file */
-		/****************************************/
-		if (left  != null) AstGraphviz.getInstance().logEdge(serialNumber,left.serialNumber);
-		if (right != null) AstGraphviz.getInstance().logEdge(serialNumber,right.serialNumber);
+			serialNumber,
+			String.format("BINOP(%s)", sop));
+
+		if (left != null) AstGraphviz.getInstance().logEdge(serialNumber, left.serialNumber);
+		if (right != null) AstGraphviz.getInstance().logEdge(serialNumber, right.serialNumber);
 	}
 
+	@Override
 	public Type semantMe()
 	{
-		Type t1 = null;
-		Type t2 = null;
-		
-		if (left  != null) t1 = left.semantMe();
-		if (right != null) t2 = right.semantMe();
-		
-		if ((t1 == TypeInt.getInstance()) && (t2 == TypeInt.getInstance()))
+		Type t1 = left.semantMe();
+		Type t2 = right.semantMe();
+
+		/* Equality testing (=) */
+		if (op == 6)
 		{
-			return TypeInt.getInstance();
+			if (!Type.areComparable(t1, t2))
+			{
+				semanticError();
+			}
+			this.semantType = TypeInt.getInstance();
+			return this.semantType;
 		}
-		System.exit(0);
-		return null;
-	}
 
-	public Temp irMe()
-	{
-		Temp t1 = null;
-		Temp t2 = null;
-		Temp dst = TempFactory.getInstance().getFreshTemp();
-
-		if (left  != null) t1 = left.irMe();
-		if (right != null) t2 = right.irMe();
-
+		/* Addition (+): int + int -> int, string + string -> string */
 		if (op == 0)
 		{
-			Ir.
-					getInstance().
-					AddIrCommand(new IrCommandBinopAddIntegers(dst,t1,t2));
+			if (t1 == TypeInt.getInstance() && t2 == TypeInt.getInstance())
+			{
+				this.semantType = TypeInt.getInstance();
+				return this.semantType;
+			}
+			if (t1 == TypeString.getInstance() && t2 == TypeString.getInstance())
+			{
+				this.semantType = TypeString.getInstance();
+				return this.semantType;
+			}
+			semanticError();
 		}
-		if (op == 2)
+
+		/* All other binary ops (-, *, /, <, >, and, or): int only */
+		if (t1 != TypeInt.getInstance() || t2 != TypeInt.getInstance())
 		{
-			Ir.
-					getInstance().
-					AddIrCommand(new IrCommandBinopMulIntegers(dst,t1,t2));
+			semanticError();
 		}
-		if (op == 3)
+
+		/* Division by constant zero */
+		if (op == 3 && right instanceof AstExpInt && ((AstExpInt) right).value == 0)
 		{
-			Ir.
-					getInstance().
-					AddIrCommand(new IrCommandBinopEqIntegers(dst,t1,t2));
+			semanticError();
 		}
-		if (op == 4)
+
+		this.semantType = TypeInt.getInstance();
+		return this.semantType;
+	}
+
+	@Override
+	public Temp irMe()
+	{
+		Temp t1 = left.irMe();
+		Temp t2 = right.irMe();
+		Temp dst = TempFactory.getInstance().getFreshTemp();
+
+		switch (op)
 		{
-			Ir.
-					getInstance().
-					AddIrCommand(new IrCommandBinopLtIntegers(dst,t1,t2));
+			case 0: Ir.getInstance().AddIrCommand(new IrCommandBinopAddIntegers(dst, t1, t2)); break;
+			case 1: Ir.getInstance().AddIrCommand(new IrCommandBinopSubIntegers(dst, t1, t2)); break;
+			case 2: Ir.getInstance().AddIrCommand(new IrCommandBinopMulIntegers(dst, t1, t2)); break;
+			case 3: Ir.getInstance().AddIrCommand(new IrCommandBinopDivIntegers(dst, t1, t2)); break;
+			case 4: Ir.getInstance().AddIrCommand(new IrCommandBinopLtIntegers(dst, t1, t2));  break;
+			case 5: Ir.getInstance().AddIrCommand(new IrCommandBinopGtIntegers(dst, t1, t2));  break;
+			case 6: Ir.getInstance().AddIrCommand(new IrCommandBinopEqIntegers(dst, t1, t2));  break;
+			case 7: Ir.getInstance().AddIrCommand(new IrCommandBinopAndIntegers(dst, t1, t2)); break;
+			case 8: Ir.getInstance().AddIrCommand(new IrCommandBinopOrIntegers(dst, t1, t2));  break;
 		}
 		return dst;
 	}
-
 }

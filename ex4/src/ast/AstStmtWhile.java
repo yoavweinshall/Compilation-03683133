@@ -1,5 +1,7 @@
 package ast;
 
+import types.*;
+import symboltable.*;
 import temp.*;
 import ir.*;
 
@@ -8,64 +10,56 @@ public class AstStmtWhile extends AstStmt
 	public AstExp cond;
 	public AstStmtList body;
 
-	/*******************/
-	/*  CONSTRUCTOR(S) */
-	/*******************/
 	public AstStmtWhile(AstExp cond, AstStmtList body)
 	{
+		serialNumber = AstNodeSerialNumber.getFresh();
+		System.out.print("====================== stmt -> WHILE ( exp ) { stmtList }\n");
 		this.cond = cond;
 		this.body = body;
 	}
 
+	public void printMe()
+	{
+		System.out.print("AST NODE WHILE STMT\n");
+
+		if (cond != null) cond.printMe();
+		if (body != null) body.printMe();
+
+		AstGraphviz.getInstance().logNode(serialNumber, "WHILE");
+
+		if (cond != null) AstGraphviz.getInstance().logEdge(serialNumber, cond.serialNumber);
+		if (body != null) AstGraphviz.getInstance().logEdge(serialNumber, body.serialNumber);
+	}
+
+	@Override
+	public Type semantMe()
+	{
+		if (cond.semantMe() != TypeInt.getInstance())
+		{
+			semanticError();
+		}
+
+		SymbolTable st = SymbolTable.getInstance();
+		st.beginScope();
+		if (body != null) body.semantMe();
+		st.endScope();
+
+		return null;
+	}
+
+	@Override
 	public Temp irMe()
 	{
-		/*******************************/
-		/* [1] Allocate 2 fresh labels */
-		/*******************************/
-		String labelEnd   = IrCommand.getFreshLabel("end");
-		String labelStart = IrCommand.getFreshLabel("start");
+		String labelStart = IrCommand.getFreshLabel("while_start");
+		String labelEnd = IrCommand.getFreshLabel("while_end");
 
-		/*********************************/
-		/* [2] entry label for the while */
-		/*********************************/
-		Ir.
-				getInstance().
-				AddIrCommand(new IrCommandLabel(labelStart));
-
-		/********************/
-		/* [3] cond.IRme(); */
-		/********************/
+		Ir.getInstance().AddIrCommand(new IrCommandLabel(labelStart));
 		Temp condTemp = cond.irMe();
+		Ir.getInstance().AddIrCommand(new IrCommandJumpIfEqToZero(condTemp, labelEnd));
+		if (body != null) body.irMe();
+		Ir.getInstance().AddIrCommand(new IrCommandJumpLabel(labelStart));
+		Ir.getInstance().AddIrCommand(new IrCommandLabel(labelEnd));
 
-		/******************************************/
-		/* [4] Jump conditionally to the loop end */
-		/******************************************/
-		Ir.
-				getInstance().
-				AddIrCommand(new IrCommandJumpIfEqToZero(condTemp,labelEnd));
-
-		/*******************/
-		/* [5] body.IRme() */
-		/*******************/
-		body.irMe();
-
-		/******************************/
-		/* [6] Jump to the loop entry */
-		/******************************/
-		Ir.
-				getInstance().
-				AddIrCommand(new IrCommandJumpLabel(labelStart));
-
-		/**********************/
-		/* [7] Loop end label */
-		/**********************/
-		Ir.
-				getInstance().
-				AddIrCommand(new IrCommandLabel(labelEnd));
-
-		/*******************/
-		/* [8] return null */
-		/*******************/
 		return null;
 	}
 }

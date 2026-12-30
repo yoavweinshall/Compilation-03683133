@@ -1,0 +1,13 @@
+rm -rf /tmp/ex4_stage /tmp/ex4_check
+mkdir -p /tmp/ex4_stage/ex4 /tmp/ex4_check
+
+cp ids.txt /tmp/ex4_stage/
+cp -r cup jflex external_jars manifest Makefile src /tmp/ex4_stage/ex4/
+rm -f /tmp/ex4_stage/ex4/src/Lexer.java /tmp/ex4_stage/ex4/src/Parser.java /tmp/ex4_stage/ex4/src/TokenNames.java
+
+(cd /tmp/ex4_stage && zip -r /tmp/ex4_check/212255087.zip ids.txt ex4)
+
+cp self-check-ex4.zip /tmp/ex4_check/
+cd /tmp/ex4_check
+unzip self-check-ex4.zip
+python self-check.py
